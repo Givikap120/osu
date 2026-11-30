@@ -39,7 +39,7 @@ namespace osu.Game.Rulesets.Osu.Difficulty.Skills
             if (!Mods.Any(m => m is OsuModFlashlight))
                 return 0;
 
-            currentStrain *= strainDecay(current.DeltaTime);
+            currentStrain *= strainDecay(((OsuDifficultyHitObject)current).StrainDecayTime);
             currentStrain += calculateAdjustedDifficulty(current) * skill_multiplier;
 
             return currentStrain;

@@ -36,7 +36,7 @@ namespace osu.Game.Rulesets.Osu.Difficulty.Skills
             const double skill_multiplier = 2.5;
             const double reduced_difficulty_duration = 40 * 1000;
 
-            double decay = strainDecay(current.DeltaTime);
+            double decay = strainDecay(((OsuDifficultyHitObject)current).StrainDecayTime);
 
             // This currently operates under the assumption that `ObjectDifficultyOf` is called once per object, and in order.
             // Under that assumption, we can trust that `current.StartTime` refers to the start time of the first object in the case that `firstObjectStartTime` is yet to be set.

@@ -43,10 +43,10 @@ namespace osu.Game.Rulesets.Osu.Difficulty.Skills
             if (Mods.Any(m => m is OsuModAutopilot))
                 return 0;
 
-            double decay = strainDecay(((OsuDifficultyHitObject)current).AdjustedDeltaTime);
+            var currentOsuObject = (OsuDifficultyHitObject)current;
 
-            currentStrain *= decay;
-            currentStrain += calculateAdjustedDifficulty(current) * (1 - decay);
+            currentStrain *= strainDecay(currentOsuObject.StrainDecayTime);
+            currentStrain += calculateAdjustedDifficulty(current) * (1 - strainDecay(currentOsuObject.AdjustedDeltaTime));
 
             if (current.BaseObject is Slider)
                 sliderStrains.Add(currentStrain);
