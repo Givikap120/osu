@@ -32,6 +32,7 @@ namespace osu.Game.Rulesets.Osu.Difficulty.Evaluators.Aim
             double currVelocity = calculateCurrentVelocity(
                 osuCurrObj,
                 osuLastObj,
+                osuNextObj,
                 currDistance,
                 withSliderTravelDistance);
 
@@ -162,7 +163,7 @@ namespace osu.Game.Rulesets.Osu.Difficulty.Evaluators.Aim
             double overlappedNotesWeight,
             bool withSliderTravelDistance)
         {
-            const double velocity_change_multiplier = 1.9;
+            const double velocity_change_multiplier = 1.95;
 
             if (Math.Max(prevVelocity, currVelocity) == 0)
                 return 0;
@@ -200,15 +201,27 @@ namespace osu.Game.Rulesets.Osu.Difficulty.Evaluators.Aim
             return sliderBonus * slider_multiplier;
         }
 
-        private static double calculateCurrentVelocity(OsuDifficultyHitObject current, OsuDifficultyHitObject previous, double currDistance, bool withSliderTravelDistance)
+        private static double calculateCurrentVelocity(OsuDifficultyHitObject current, OsuDifficultyHitObject previous, OsuDifficultyHitObject? next, double currDistance, bool withSliderTravelDistance)
         {
-            double currVelocity = currDistance / current.AdjustedDeltaTime;
+            // For doubletappable patterns we assume that time for this movement is roughly the same as for the previous movement
+            double deltaTimeDoubletap = Math.Max(current.AdjustedDeltaTime, previous.AdjustedDeltaTime - 5);
+            double doubletapFactor = calculateOverlapFactor(current, previous);
+
+            // Also check next to avoid nerfing jumps into stream pattern
+            if (next != null)
+            {
+                doubletapFactor *= DiffUtils.ReverseLerp(next.AdjustedDeltaTime, current.AdjustedDeltaTime * 1.2, current.AdjustedDeltaTime * 1.8);
+            }
+
+            double deltaTime = double.Lerp(current.AdjustedDeltaTime, deltaTimeDoubletap, doubletapFactor);
+
+            double currVelocity = currDistance / deltaTime;
 
             // If the last object is a slider, then we extend the travel velocity through the slider into the current object.
             if (previous.BaseObject is Slider && withSliderTravelDistance)
             {
                 double sliderDistance = previous.LazyTravelDistance + current.LazyJumpDistance;
-                currVelocity = Math.Max(currVelocity, sliderDistance / current.AdjustedDeltaTime);
+                currVelocity = Math.Max(currVelocity, sliderDistance / deltaTime);
             }
 
             return currVelocity;
