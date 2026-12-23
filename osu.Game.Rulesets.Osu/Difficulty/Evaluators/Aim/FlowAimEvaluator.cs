@@ -29,7 +29,7 @@ namespace osu.Game.Rulesets.Osu.Difficulty.Evaluators.Aim
             double currDistance = withSliderTravelDistance ? osuCurrObj.LazyJumpDistance : osuCurrObj.JumpDistance;
             double prevDistance = withSliderTravelDistance ? osuLastObj.LazyJumpDistance : osuLastObj.JumpDistance;
 
-            double currVelocity = calculateCurrentVelocity(
+            double currVelocity = calculateVelocity(
                 osuCurrObj,
                 osuLastObj,
                 osuNextObj,
@@ -48,7 +48,9 @@ namespace osu.Game.Rulesets.Osu.Difficulty.Evaluators.Aim
                 osuLastObj,
                 osuLastLastObj,
                 osuNextObj,
-                currVelocity);
+                currVelocity,
+                prevVelocity,
+                withSliderTravelDistance);
 
             flowDifficulty += calculateVelocityChangeBonus(
                 osuCurrObj,
@@ -105,18 +107,24 @@ namespace osu.Game.Rulesets.Osu.Difficulty.Evaluators.Aim
             OsuDifficultyHitObject last,
             OsuDifficultyHitObject lastLast,
             OsuDifficultyHitObject? next,
-            double currVelocity)
+            double currVelocity,
+            double prevVelocity,
+            bool withSliderTravelDistance)
         {
-            const double acute_angle_multiplier = 0.9;
+            const double acute_angle_multiplier = 0.91;
 
             if (current.Angle == null || next?.Angle == null)
                 return 0;
+
+            double nextDistance = withSliderTravelDistance ? next.LazyJumpDistance : next.JumpDistance;
+            double nextVelocity = calculateVelocity(next, current, nextDistance, withSliderTravelDistance);
 
             double currAcuteness = AngleUtils.CalculateAcuteness(current.Angle.Value);
             double nextAcuteness = AngleUtils.CalculateAcuteness(next.Angle.Value);
 
             double acuteness;
             double overlapWeight;
+            double velocity;
 
             // We want to evaluate flow turns at the center point of the actual turn, but curr.Angle is a prev2-prev-curr angle.
             // The issue with changing that to prev-curr-next is that we might evaluate the second note of a flow pattern as snap if prev is acute.
@@ -144,14 +152,16 @@ namespace osu.Game.Rulesets.Osu.Difficulty.Evaluators.Aim
             {
                 acuteness = currAcuteness;
                 overlapWeight = calculateOverlapWeight(current, last, lastLast);
+                velocity = Math.Min(prevVelocity, currVelocity);
             }
             else
             {
                 acuteness = nextAcuteness;
                 overlapWeight = calculateOverlapWeight(next, current, last);
+                velocity = Math.Min(nextVelocity, currVelocity);
             }
 
-            return currVelocity * acuteness * overlapWeight * acute_angle_multiplier;
+            return velocity * acuteness * overlapWeight * acute_angle_multiplier;
         }
 
         private static double calculateVelocityChangeBonus(
@@ -201,7 +211,7 @@ namespace osu.Game.Rulesets.Osu.Difficulty.Evaluators.Aim
             return sliderBonus * slider_multiplier;
         }
 
-        private static double calculateCurrentVelocity(OsuDifficultyHitObject current, OsuDifficultyHitObject previous, OsuDifficultyHitObject? next, double currDistance, bool withSliderTravelDistance)
+        private static double calculateVelocity(OsuDifficultyHitObject current, OsuDifficultyHitObject previous, double currDistance, bool withSliderTravelDistance)
         {
             // For doubletappable patterns we assume that time for this movement is roughly the same as for the previous movement
             double deltaTimeDoubletap = Math.Max(current.AdjustedDeltaTime, previous.AdjustedDeltaTime - 5);
