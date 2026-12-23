@@ -117,7 +117,7 @@ namespace osu.Game.Rulesets.Osu.Difficulty.Evaluators.Aim
                 return 0;
 
             double nextDistance = withSliderTravelDistance ? next.LazyJumpDistance : next.JumpDistance;
-            double nextVelocity = calculateVelocity(next, current, nextDistance, withSliderTravelDistance);
+            double nextVelocity = calculateVelocity(next, current, null, nextDistance, withSliderTravelDistance);
 
             double currAcuteness = AngleUtils.CalculateAcuteness(current.Angle.Value);
             double nextAcuteness = AngleUtils.CalculateAcuteness(next.Angle.Value);
@@ -211,7 +211,7 @@ namespace osu.Game.Rulesets.Osu.Difficulty.Evaluators.Aim
             return sliderBonus * slider_multiplier;
         }
 
-        private static double calculateVelocity(OsuDifficultyHitObject current, OsuDifficultyHitObject previous, double currDistance, bool withSliderTravelDistance)
+        private static double calculateVelocity(OsuDifficultyHitObject current, OsuDifficultyHitObject previous, OsuDifficultyHitObject? next, double currDistance, bool withSliderTravelDistance)
         {
             // For doubletappable patterns we assume that time for this movement is roughly the same as for the previous movement
             double deltaTimeDoubletap = Math.Max(current.AdjustedDeltaTime, previous.AdjustedDeltaTime - 5);
